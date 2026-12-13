@@ -53,3 +53,20 @@ double? estimatePlateGrams({
   if (!grams.isFinite || grams < .5) return null;
   return grams.roundToDouble();
 }
+
+/// Scale a known amount from a labelled reference or a recipe yield.
+/// The two quantities must use the same unit. Zero is a valid nutrient
+/// amount, but neither a serving nor a reference may be zero.
+double? scaleNutrient(double? value,
+    {required double amount, required double reference}) {
+  if (value == null ||
+      !value.isFinite ||
+      value < 0 ||
+      !amount.isFinite ||
+      amount <= 0 ||
+      !reference.isFinite ||
+      reference <= 0) return null;
+  final fraction = amount / reference;
+  final scaled = value * fraction;
+  return fraction > 0 && scaled.isFinite ? scaled : null;
+}

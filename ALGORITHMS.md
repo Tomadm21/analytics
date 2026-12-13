@@ -225,3 +225,5 @@ nullable. None updates the day pipeline or estimates a diagnosis.
 | relativeLoad | RELATIVE. Ratio to the historical median for the same exercise and unit. |
 | estimateStrengthSplit | ESTIMATE, low confidence. Descriptive median of similar, earlier user-labelled sessions. Leave-one-out spread checks describe internal consistency only. |
 | estimatePlateGrams | ESTIMATE, low confidence. Shoelace area ratio for manually confirmed equal thickness and food density in one overhead image. Requires a weighed reference. |
+| epleyOneRepMax | ESTIMATE. Epley B. (1985), Poundage Chart. External load times (1 + reps / 30), restricted to 2–10 repetitions. |
+| scaleNutrient | Proportional conversion of a known nutrient value in the same quantity unit. No nutritional inference from images. |

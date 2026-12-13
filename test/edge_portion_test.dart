@@ -72,4 +72,18 @@ void main() {
       }
     },
   );
+  test(
+      'label and recipe scaling preserves zero, missing and fractional amounts',
+      () {
+    expect(scaleNutrient(150, amount: 25, reference: 100), 37.5);
+    expect(scaleNutrient(90, amount: 1.5, reference: 3), 45);
+    expect(scaleNutrient(0, amount: 1, reference: 2), 0);
+    expect(scaleNutrient(null, amount: 1, reference: 2), isNull);
+    expect(scaleNutrient(-1, amount: 1, reference: 2), isNull);
+    for (final n in [0.0, -1.0, double.infinity, double.nan]) {
+      expect(scaleNutrient(1, amount: n, reference: 1), isNull);
+      expect(scaleNutrient(1, amount: 1, reference: n), isNull);
+    }
+    expect(scaleNutrient(double.maxFinite, amount: 2, reference: 1), isNull);
+  });
 }

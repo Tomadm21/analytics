@@ -138,3 +138,21 @@ StrengthEstimate estimateStrengthSplit(
   }
   return StrengthEstimate._(null, n, _median(labels).round(), error);
 }
+
+/// Epley (1985), Poundage Chart. Estimate only for 2–10 repetitions at
+/// a known external load. Added weight alone cannot represent body weight.
+/// A measured single is an observation, not an extrapolation.
+double? epleyOneRepMax({
+  required double? loadKg,
+  required int reps,
+  required bool bodyweight,
+}) {
+  if (bodyweight ||
+      loadKg == null ||
+      !loadKg.isFinite ||
+      loadKg <= 0 ||
+      reps < 2 ||
+      reps > 10) return null;
+  final estimate = loadKg * (1 + reps / 30);
+  return estimate.isFinite ? estimate : null;
+}

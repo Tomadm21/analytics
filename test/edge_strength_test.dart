@@ -89,4 +89,17 @@ void main() {
     expect(relativeLoad(current, history),
         (reference: 100.0, ratio: 1.2, count: 2));
   });
+  test('Epley requires a complete external load and 2–10 reps', () {
+    double? estimate(double? kg, int reps, {bool bodyweight = false}) =>
+        epleyOneRepMax(loadKg: kg, reps: reps, bodyweight: bodyweight);
+    expect(estimate(100, 6), 120);
+    expect(estimate(90, 10), 120);
+    expect(estimate(75, 2), 80);
+    for (final kg in [null, 0.0, -1.0, double.nan, double.maxFinite]) {
+      expect(estimate(kg, 6), isNull);
+    }
+    expect(estimate(20, 6, bodyweight: true), isNull);
+    expect(estimate(100, 1), isNull);
+    expect(estimate(100, 11), isNull);
+  });
 }
