@@ -397,7 +397,7 @@ class NetTrimp {
   final double exercise;
 
   /// Signed residual over the other valid minutes. In daily mode this
-  /// holds the largest nonnegative excursion of that residual.
+  /// holds banked bouts of ordinary activity above the quiet rate.
   final double living;
 
   /// Valid (finite, > 0 bpm) minutes the sums ran over.
@@ -456,11 +456,13 @@ class _NetAccumulator {
   final double quietRate;
   var exercise = 0.0;
   var living = 0.0;
-  // Daily curve only. Keep the largest rise from a preceding minimum.
-  // Quiet periods neither prepay later movement nor erase prior effort.
-  // Keep signed changes inside a bout so noise is not summed as activity.
+  // Daily curve only. Credit separate sustained rises after a return to
+  // baseline. Retain the single largest excursion as a floor. Isolated
+  // upticks must not accumulate as hundreds of tiny workouts.
   final bool bankDailyLoad;
-  double peakLiving = 0;
+  double peakLiving = 0, boutPeak = 0, completed = 0;
+  int above = 0;
+  bool sustained = false;
 
   var minutes = 0;
 
@@ -472,16 +474,29 @@ class _NetAccumulator {
 
   /// Adds one minute; false (and no change) for an off-skin/non-finite one.
   bool add(double hr) {
-    if (!hr.isFinite || hr <= 0) return false; // same guard as banisterTrimp
+    if (!hr.isFinite || hr <= 0) {
+      above = 0;
+      return false;
+    } // same guard as banisterTrimp
     final x = math.min(1.0, math.max(0.0, (hr - restingHr) / reserve));
     final e = x * StrainScorer.banisterY(x, female: female) - quietRate;
     if (x >= exerciseFloorHrr) {
+      above = 0;
       exercise += e;
     } else {
       living += e;
       if (bankDailyLoad) {
         living = math.max(0.0, living);
-        peakLiving = math.max(peakLiving, living);
+        above = e > 0 ? above + 1 : 0;
+        // Three elevated minutes is a noise guard, not a zone threshold.
+        sustained = sustained || above >= 3;
+        boutPeak = math.max(boutPeak, living);
+        peakLiving = math.max(peakLiving, sustained ? completed + boutPeak : boutPeak);
+        if (living == 0) {
+          if (sustained) completed += boutPeak;
+          sustained = false;
+          boutPeak = 0;
+        }
       }
     }
     minutes++;

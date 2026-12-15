@@ -99,6 +99,8 @@ void main() {
     expect(load(rest), 0);
     expect(load(walk), greaterThan(0));
     expect(load([...rest, ...walk, ...rest]), load(walk));
+    expect(load([...walk, ...rest, ...walk]), closeTo(2 * load(walk), 1e-10));
+    expect(load([...walk, ...rest, 79, 76]), load(walk));
     expect(load([...rest, ...walk], daily: false), 0);
     // Repeated brief increases separated by below-baseline readings are
     // not independent workouts. The sustained excursion is what counts.
