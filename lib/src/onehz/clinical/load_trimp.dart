@@ -396,7 +396,8 @@ class NetTrimp {
   /// because x ≥ 0.40 ≥ Q and x·y(x) is increasing.
   final double exercise;
 
-  /// Σ over every other valid minute of (x·y(x) − Q·y(Q)). Either sign.
+  /// Signed residual over the other valid minutes. In daily mode this
+  /// holds the largest nonnegative excursion of that residual.
   final double living;
 
   /// Valid (finite, > 0 bpm) minutes the sums ran over.
@@ -455,8 +456,9 @@ class _NetAccumulator {
   final double quietRate;
   var exercise = 0.0;
   var living = 0.0;
-  // Daily curve only. Bank the peak of the signed residual rather than
-  // clipping each minute (which would turn symmetric noise into exercise).
+  // Daily curve only. Keep the largest rise from a preceding minimum.
+  // Quiet periods neither prepay later movement nor erase prior effort.
+  // Keep signed changes inside a bout so noise is not summed as activity.
   final bool bankDailyLoad;
   double peakLiving = 0;
 
@@ -477,7 +479,10 @@ class _NetAccumulator {
       exercise += e;
     } else {
       living += e;
-      if (bankDailyLoad) peakLiving = math.max(peakLiving, living);
+      if (bankDailyLoad) {
+        living = math.max(0.0, living);
+        peakLiving = math.max(peakLiving, living);
+      }
     }
     minutes++;
     return true;

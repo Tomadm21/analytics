@@ -85,6 +85,27 @@ void main() {
     expect(keep(n: 1, sleep: false, still: true), isFalse);
     expect(keep(sleep: false), isTrue);
   });
+  test('rest before a walk cannot cancel it or accumulate as a credit', () {
+    double load(List<double> minutes, {bool daily = true}) =>
+        netTrimpAboveQuiet(minutes,
+                restingHr: 50,
+                maxHr: 190,
+                quietHrr: .2,
+                sex: Sex.male,
+                bankDailyLoad: daily)!
+            .net;
+    final rest = List.filled(180, 60.0);
+    final walk = List.filled(8, 99.0);
+    expect(load(rest), 0);
+    expect(load(walk), greaterThan(0));
+    expect(load([...rest, ...walk, ...rest]), load(walk));
+    expect(load([...rest, ...walk], daily: false), 0);
+    // Repeated brief increases separated by below-baseline readings are
+    // not independent workouts. The sustained excursion is what counts.
+    final noise = [for (var i = 0; i < 300; i++) ...[79.0, 76.0]];
+    expect(load(noise), closeTo(load([79]), 1e-10));
+    expect(load(noise), lessThan(load(walk)));
+  });
   test(
       'daily load retains ordinary effort without adding every pulse fluctuation',
       () {
