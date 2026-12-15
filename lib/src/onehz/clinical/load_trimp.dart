@@ -436,9 +436,10 @@ NetTrimp? netTrimpAboveQuiet(
   required double? maxHr,
   required double? quietHrr,
   required Sex sex,
+  bool bankDailyLoad = false,
 }) {
   if (!_netAnchorsValid(restingHr, maxHr, quietHrr)) return null;
-  final acc = _NetAccumulator(restingHr!, maxHr!, quietHrr!, sex);
+  final acc = _NetAccumulator(restingHr!, maxHr!, quietHrr!, sex, bankDailyLoad);
   for (final hr in hrPerMin) {
     acc.add(hr);
   }
@@ -454,9 +455,14 @@ class _NetAccumulator {
   final double quietRate;
   var exercise = 0.0;
   var living = 0.0;
+  // Daily curve only. Bank the peak of the signed residual rather than
+  // clipping each minute (which would turn symmetric noise into exercise).
+  final bool bankDailyLoad;
+  double peakLiving = 0;
+
   var minutes = 0;
 
-  _NetAccumulator(this.restingHr, double maxHr, double quietHrr, Sex sex)
+  _NetAccumulator(this.restingHr, double maxHr, double quietHrr, Sex sex, this.bankDailyLoad)
       : reserve = maxHr - restingHr,
         female = sex == Sex.female,
         quietRate = quietHrr *
@@ -471,12 +477,13 @@ class _NetAccumulator {
       exercise += e;
     } else {
       living += e;
+      if (bankDailyLoad) peakLiving = math.max(peakLiving, living);
     }
     minutes++;
     return true;
   }
 
-  NetTrimp get result => NetTrimp(exercise, living, minutes);
+  NetTrimp get result => NetTrimp(exercise, bankDailyLoad ? peakLiving : living, minutes);
 }
 
 /// Headline 0–21 strain from per-minute wake HR: Banister TRIMP above this
@@ -495,10 +502,11 @@ Metric<double> strainScoreFromSeries(
   required double? quietHrr,
   required Sex sex,
   required bool quietSettled,
+  bool bankDailyLoad = false,
 }) {
   const inputs = ['hr_per_min', 'resting_hr', 'max_hr', 'quiet_waking_hrr'];
   final n = netTrimpAboveQuiet(hrPerMin,
-      restingHr: restingHr, maxHr: maxHr, quietHrr: quietHrr, sex: sex);
+      restingHr: restingHr, maxHr: maxHr, quietHrr: quietHrr, sex: sex, bankDailyLoad: bankDailyLoad);
   if (n == null) {
     return const Metric<double>.absent(
       tier: Tier.estimate,
@@ -540,9 +548,10 @@ List<double>? strainCurveFromSeries(
   required double? maxHr,
   required double? quietHrr,
   required Sex sex,
+  bool bankDailyLoad = false,
 }) {
   if (!_netAnchorsValid(restingHr, maxHr, quietHrr)) return null;
-  final acc = _NetAccumulator(restingHr!, maxHr!, quietHrr!, sex);
+  final acc = _NetAccumulator(restingHr!, maxHr!, quietHrr!, sex, bankDailyLoad);
   final out = List<double>.filled(hrPerMin.length, 0.0);
   var last = 0.0;
   for (var i = 0; i < hrPerMin.length; i++) {
